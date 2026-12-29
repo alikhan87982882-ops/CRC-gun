@@ -1,0 +1,102 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'findoraofficial.co@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.userId == uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 48 &&
+        data.coins is number &&
+        data.coins >= 0 &&
+        data.equippedGun is string &&
+        data.equippedGun.size() <= 48 &&
+        (!('unlockedGuns' in data) || (data.unlockedGuns is list && data.unlockedGuns.size() <= 60)) &&
+        (!('unlockedOutfits' in data) || (data.unlockedOutfits is list && data.unlockedOutfits.size() <= 60)) &&
+        (!('totalKills' in data) || (data.totalKills is number && data.totalKills >= 0)) &&
+        (!('totalDeaths' in data) || (data.totalDeaths is number && data.totalDeaths >= 0)) &&
+        (!('totalWins' in data) || (data.totalWins is number && data.totalWins >= 0)) &&
+        (!('totalScore' in data) || (data.totalScore is number && data.totalScore >= 0));
+    }
+
+    function isValidLeaderboardEntry(data, uid) {
+      return data.userId == uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 48 &&
+        data.score is number &&
+        data.score >= 0 &&
+        data.kills is number &&
+        data.kills >= 0 &&
+        (!('wins' in data) || (data.wins is number && data.wins >= 0)) &&
+        (!('favoriteGun' in data) || (data.favoriteGun is string && data.favoriteGun.size() <= 48)) &&
+        (!('primaryColor' in data) || (data.primaryColor is string && data.primaryColor.size() <= 48));
+    }
+
+    function isValidRoom(data) {
+      return data.roomId is string &&
+        isValidId(data.roomId) &&
+        data.hostId is string &&
+        isValidId(data.hostId) &&
+        data.roomName is string &&
+        data.roomName.size() >= 1 &&
+        data.roomName.size() <= 64 &&
+        (data.status == 'waiting' || data.status == 'in_game' || data.status == 'finished') &&
+        (!('maxPlayers' in data) || (data.maxPlayers is number && data.maxPlayers >= 2 && data.maxPlayers <= 20)) &&
+        (!('playerCount' in data) || (data.playerCount is number && data.playerCount >= 0 && data.playerCount <= 20));
+    }
+
+    // Users Collection: owner can manage, user can manage own
+    match /users/{userId} {
+      allow get: if (isSignedIn() && request.auth.uid == userId && isValidId(userId)) || isOwnerAdmin();
+      allow list: if (isSignedIn() && request.auth.uid == userId) || isOwnerAdmin();
+      allow create: if (isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidUserProfile(incoming(), userId)) || isOwnerAdmin();
+      allow update: if (isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidUserProfile(incoming(), userId) && incoming().userId == existing().userId) || isOwnerAdmin();
+      allow delete: if isOwnerAdmin();
+    }
+
+    // Leaderboard Collection: public read for genuine real leaderboard without fake entries
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if resource.data.score is number;
+      allow create: if (isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidLeaderboardEntry(incoming(), userId)) || isOwnerAdmin();
+      allow update: if (isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidLeaderboardEntry(incoming(), userId) && incoming().userId == existing().userId) || isOwnerAdmin();
+      allow delete: if isOwnerAdmin();
+    }
+
+    // Rooms Collection: multiplayer arena lobbies
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId);
+      allow list: if resource.data.status is string;
+      allow create: if (isSignedIn() && isValidId(roomId) && incoming().hostId == request.auth.uid && isValidRoom(incoming())) || isOwnerAdmin();
+      allow update: if (isSignedIn() && isValidId(roomId) && existing().hostId == request.auth.uid && isValidRoom(incoming()) && incoming().hostId == existing().hostId) || isOwnerAdmin();
+      allow delete: if (isSignedIn() && isValidId(roomId) && existing().hostId == request.auth.uid) || isOwnerAdmin();
+    }
+  }
+}

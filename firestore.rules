@@ -1,0 +1,690 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'findoraofficial.co@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isNotBanned() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+        !('isBanned' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isBanned != true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDailyRewards(dr) {
+      return dr is map &&
+        dr.size() <= 10 &&
+        (!('lastClaimDate' in dr) || (dr.lastClaimDate is string && dr.lastClaimDate.size() <= 16)) &&
+        (!('streakDay' in dr) || (dr.streakDay is number && dr.streakDay >= 0 && dr.streakDay <= 7)) &&
+        (!('questDate' in dr) || (dr.questDate is string && dr.questDate.size() <= 16)) &&
+        (!('questKills' in dr) || (dr.questKills is number && dr.questKills >= 0 && dr.questKills <= 100000)) &&
+        (!('questWins' in dr) || (dr.questWins is number && dr.questWins >= 0 && dr.questWins <= 10000)) &&
+        (!('questBosses' in dr) || (dr.questBosses is number && dr.questBosses >= 0 && dr.questBosses <= 10000)) &&
+        (!('claimedQuestIds' in dr) || (dr.claimedQuestIds is list && dr.claimedQuestIds.size() <= 10 && (dr.claimedQuestIds.size() == 0 || dr.claimedQuestIds[0] is string)));
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.userId == uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 48 &&
+        data.coins is number &&
+        data.coins >= 0 &&
+        data.coins <= 1000000000000 &&
+        data.equippedGun is string &&
+        data.equippedGun.size() <= 48 &&
+        (!('unlockedGuns' in data) || (data.unlockedGuns is list && data.unlockedGuns.size() <= 60)) &&
+        (!('unlockedOutfits' in data) || (data.unlockedOutfits is list && data.unlockedOutfits.size() <= 60)) &&
+        (!('baseInventory' in data) || (data.baseInventory is map && data.baseInventory.size() <= 20)) &&
+        (!('savedBaseLayout' in data) || (data.savedBaseLayout is list && data.savedBaseLayout.size() <= 80)) &&
+        (!('dailyRewards' in data) || isValidDailyRewards(data.dailyRewards)) &&
+        (!('totalKills' in data) || (data.totalKills is number && data.totalKills >= 0)) &&
+        (!('totalDeaths' in data) || (data.totalDeaths is number && data.totalDeaths >= 0)) &&
+        (!('totalWins' in data) || (data.totalWins is number && data.totalWins >= 0)) &&
+        (!('totalScore' in data) || (data.totalScore is number && data.totalScore >= 0)) &&
+        (!('totalDummyDamage' in data) || (data.totalDummyDamage is number && data.totalDummyDamage >= 0)) &&
+        (!('dummyKills' in data) || (data.dummyKills is number && data.dummyKills >= 0)) &&
+        (!('clanId' in data) || (data.clanId is string && data.clanId.size() <= 128)) &&
+        (!('clanName' in data) || (data.clanName is string && data.clanName.size() <= 32)) &&
+        (!('clanTag' in data) || (data.clanTag is string && data.clanTag.size() <= 6)) &&
+        (!('clanColor' in data) || (data.clanColor is string && data.clanColor.size() <= 16)) &&
+        (!('clanRole' in data) || data.clanRole in ['leader', 'co_op', 'manager', 'member']) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 128)) &&
+        (!('isOnline' in data) || data.isOnline is bool) &&
+        (!('currentMode' in data) || (data.currentMode is string && data.currentMode.size() <= 32)) &&
+        (!('currentRoomId' in data) || (data.currentRoomId is string && data.currentRoomId.size() <= 128)) &&
+        (!('currentRoomName' in data) || (data.currentRoomName is string && data.currentRoomName.size() <= 64)) &&
+        (!('lastSeenMs' in data) || (data.lastSeenMs is number && data.lastSeenMs >= 0)) &&
+        (!('isBanned' in data) || data.isBanned is bool) &&
+        (!('banReason' in data) || (data.banReason is string && data.banReason.size() <= 200)) &&
+        (!('bannedAt' in data) || (data.bannedAt is string && data.bannedAt.size() <= 64) || (data.bannedAt is number && data.bannedAt >= 0));
+    }
+
+    function isValidDummyPractice(data, uid) {
+      return data.userId == uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 48 &&
+        data.totalDamage is number &&
+        data.totalDamage >= 0 &&
+        data.dummiesDestroyed is number &&
+        data.dummiesDestroyed >= 0;
+    }
+
+    function isValidLeaderboardEntry(data, uid) {
+      return data.userId == uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 48 &&
+        data.score is number &&
+        data.score >= 0 &&
+        (data.score <= 10000000 || isOwnerAdmin()) &&
+        data.kills is number &&
+        data.kills >= 0 &&
+        (data.kills <= 1000000 || isOwnerAdmin()) &&
+        (!('wins' in data) || (data.wins is number && data.wins >= 0 && (data.wins <= 100000 || isOwnerAdmin()))) &&
+        (!('favoriteGun' in data) || (data.favoriteGun is string && data.favoriteGun.size() <= 48)) &&
+        (!('primaryColor' in data) || (data.primaryColor is string && data.primaryColor.size() <= 48)) &&
+        (!('clanId' in data) || (data.clanId is string && data.clanId.size() <= 128)) &&
+        (!('clanName' in data) || (data.clanName is string && data.clanName.size() <= 32)) &&
+        (!('clanTag' in data) || (data.clanTag is string && data.clanTag.size() <= 6)) &&
+        (!('clanColor' in data) || (data.clanColor is string && data.clanColor.size() <= 16)) &&
+        (!('isOwner' in data) || data.isOwner == false || isOwnerAdmin());
+    }
+
+    function isValidRoom(data) {
+      return data.roomId is string &&
+        isValidId(data.roomId) &&
+        data.hostId is string &&
+        isValidId(data.hostId) &&
+        data.roomName is string &&
+        data.roomName.size() >= 1 &&
+        data.roomName.size() <= 64 &&
+        (!('roomNameLower' in data) || (data.roomNameLower is string && data.roomNameLower.size() <= 64)) &&
+        (!('hostName' in data) || (data.hostName is string && data.hostName.size() <= 48)) &&
+        (!('arenaMap' in data) || (data.arenaMap is string && data.arenaMap.size() <= 48)) &&
+        (!('gameMode' in data) || data.gameMode in ['FFA', 'TEAM_FIGHT', 'ZOMBIE_HORDE', 'SANDBOX', 'BATTLE_ROYALE', 'BUILD_BASE', 'RACING', 'CAR_FIGHT', 'ZOMBIE_APOCALYPSE']) &&
+        (!('teamSize' in data) || (data.teamSize is number && data.teamSize >= 1 && data.teamSize <= 5)) &&
+        (!('isRandomPool' in data) || data.isRandomPool is bool) &&
+        (!('isPrivate' in data) || data.isPrivate is bool) &&
+        (!('roomPin' in data) || (data.roomPin is string && data.roomPin.size() <= 12)) &&
+        (data.status == 'waiting' || data.status == 'in_game' || data.status == 'finished') &&
+        (!('maxPlayers' in data) || (data.maxPlayers is number && data.maxPlayers >= 2 && data.maxPlayers <= 20)) &&
+        (!('playerCount' in data) || (data.playerCount is number && data.playerCount >= 0 && data.playerCount <= 20));
+    }
+
+    function isValidRoomPlayer(data, uid) {
+      return data.userId == uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 48 &&
+        data.x is number && data.x >= 0 && data.x <= 2600 &&
+        data.y is number && data.y >= 0 && data.y <= 2600 &&
+        data.angle is number &&
+        data.health is number && data.health >= 0 && data.health <= 2000 &&
+        data.isAlive is bool &&
+        data.lastActiveMs is number &&
+        (!('maxHealth' in data) || (data.maxHealth is number && data.maxHealth > 0 && data.maxHealth <= 2000)) &&
+        (!('shield' in data) || (data.shield is number && data.shield >= 0 && data.shield <= 500)) &&
+        (!('maxShield' in data) || (data.maxShield is number && data.maxShield >= 0 && data.maxShield <= 500)) &&
+        (!('team' in data) || data.team in ['red', 'blue', 'none']) &&
+        (!('equippedGunId' in data) || (data.equippedGunId is string && data.equippedGunId.size() <= 48)) &&
+        (!('clanTag' in data) || (data.clanTag is string && data.clanTag.size() <= 6)) &&
+        (!('clanColor' in data) || (data.clanColor is string && data.clanColor.size() <= 16)) &&
+        (!('kills' in data) || (data.kills is number && data.kills >= 0)) &&
+        (!('deaths' in data) || (data.deaths is number && data.deaths >= 0)) &&
+        (!('score' in data) || (data.score is number && data.score >= 0));
+    }
+
+    function isValidRoomHit(data) {
+      return data.hitId is string &&
+        isValidId(data.hitId) &&
+        data.attackerId is string &&
+        isValidId(data.attackerId) &&
+        data.attackerId == request.auth.uid &&
+        data.attackerName is string &&
+        data.attackerName.size() >= 1 &&
+        data.attackerName.size() <= 48 &&
+        data.targetId is string &&
+        isValidId(data.targetId) &&
+        data.damage is number &&
+        data.damage > 0 &&
+        data.damage <= 250 &&
+        (!('knockbackX' in data) || (data.knockbackX is number && data.knockbackX >= -100 && data.knockbackX <= 100)) &&
+        (!('knockbackY' in data) || (data.knockbackY is number && data.knockbackY >= -100 && data.knockbackY <= 100)) &&
+        data.createdAtMs is number;
+    }
+
+    function isValidRoomMessage(data, roomId, uid) {
+      return data.messageId is string &&
+        isValidId(data.messageId) &&
+        data.roomId == roomId &&
+        isValidId(roomId) &&
+        data.senderId == uid &&
+        isValidId(uid) &&
+        data.senderName is string &&
+        data.senderName.size() >= 1 &&
+        data.senderName.size() <= 48 &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 160 &&
+        data.timestamp is number &&
+        data.timestamp >= 0 &&
+        (!('isServerOwner' in data) || data.isServerOwner is bool) &&
+        (!('isAppOwner' in data) || data.isAppOwner == false || isOwnerAdmin());
+    }
+
+    // Users Collection: strictly private to account owner (plus app owner admin) — zero PII exposure
+    match /users/{userId} {
+      allow get: if (isSignedIn() && request.auth.uid == userId && isValidId(userId)) || isOwnerAdmin();
+      allow list: if (isSignedIn() && resource.data.userId == request.auth.uid) || isOwnerAdmin();
+      allow create: if (
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        (!('isBanned' in incoming()) || incoming().isBanned == false)
+      ) || isOwnerAdmin();
+      allow update: if (
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        (!('isBanned' in existing()) || existing().isBanned != true) &&
+        !incoming().diff(existing()).affectedKeys().hasAny(['isBanned', 'banReason', 'bannedAt'])
+      ) || isOwnerAdmin();
+      allow delete: if isOwnerAdmin();
+    }
+
+    // Leaderboard Collection: public read for genuine real leaderboard without fake entries
+    match /leaderboard/{userId} {
+      allow get, list: if true;
+      allow create: if (isSignedIn() && isNotBanned() && request.auth.uid == userId && isValidId(userId) && isValidLeaderboardEntry(incoming(), userId)) || isOwnerAdmin();
+      allow update: if (isSignedIn() && isNotBanned() && request.auth.uid == userId && isValidId(userId) && isValidLeaderboardEntry(incoming(), userId) && incoming().userId == existing().userId) || isOwnerAdmin();
+      allow delete: if isOwnerAdmin();
+    }
+
+    // Rooms Collection: multiplayer arena lobbies (create, search, join random)
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId);
+      allow list: if resource.data.status in ['waiting', 'in_game', 'finished'];
+      allow create: if (isSignedIn() && isNotBanned() && isValidId(roomId) && incoming().hostId == request.auth.uid && isValidRoom(incoming())) || isOwnerAdmin();
+      allow update: if isOwnerAdmin() || (
+        isSignedIn() &&
+        isNotBanned() &&
+        isValidId(roomId) &&
+        isValidRoom(incoming()) &&
+        incoming().hostId == existing().hostId &&
+        incoming().roomId == existing().roomId &&
+        (
+          existing().hostId == request.auth.uid ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'updatedAt', 'status'])
+        )
+      );
+      allow delete: if (
+        isSignedIn() &&
+        isValidId(roomId) &&
+        (existing().hostId == request.auth.uid || existing().playerCount <= 1)
+      ) || isOwnerAdmin();
+
+      // Live human player states inside a room
+      match /players/{playerId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(playerId);
+        allow list: if isSignedIn() && resource.data.team in ['red', 'blue', 'none'];
+        allow create: if isSignedIn() && isNotBanned() && isValidId(roomId) && isValidId(playerId) && playerId == request.auth.uid &&
+          exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+          !exists(/databases/$(database)/documents/rooms/$(roomId)/kicks/$(playerId)) &&
+          isValidRoomPlayer(incoming(), playerId);
+        allow update: if isSignedIn() && isNotBanned() && isValidId(roomId) && isValidId(playerId) && playerId == request.auth.uid &&
+          isValidRoomPlayer(incoming(), playerId) &&
+          incoming().userId == existing().userId;
+        allow delete: if (isSignedIn() && isValidId(roomId) && isValidId(playerId) && (
+          playerId == request.auth.uid ||
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.hostId == request.auth.uid
+        )) || isOwnerAdmin();
+      }
+
+      // Transient PvP hit events routed to target players
+      match /hits/{hitId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(hitId) &&
+          (resource.data.targetId == request.auth.uid || resource.data.attackerId == request.auth.uid);
+        allow list: if isSignedIn() && resource.data.targetId == request.auth.uid;
+        allow create: if isSignedIn() && isNotBanned() && isValidId(roomId) && isValidId(hitId) &&
+          exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+          isValidRoomHit(incoming());
+        allow delete: if (isSignedIn() && isValidId(roomId) && isValidId(hitId) &&
+          (resource.data.targetId == request.auth.uid || resource.data.attackerId == request.auth.uid)) || isOwnerAdmin();
+      }
+
+      // Real-time room chat messages
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId);
+        allow list: if isSignedIn() && resource.data.roomId == roomId;
+        allow create: if isSignedIn() && isNotBanned() && isValidId(roomId) && isValidId(messageId) &&
+          exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+          isValidRoomMessage(incoming(), roomId, request.auth.uid);
+        allow delete: if (isSignedIn() && isValidId(roomId) && isValidId(messageId) &&
+          resource.data.senderId == request.auth.uid) || isOwnerAdmin();
+      }
+
+      // Host kick records preventing kicked players from rejoining
+      match /kicks/{playerId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(playerId) && (
+          playerId == request.auth.uid ||
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.hostId == request.auth.uid ||
+          isOwnerAdmin()
+        );
+        allow list: if false;
+        allow create: if isSignedIn() && isValidId(roomId) && isValidId(playerId) &&
+          incoming().roomId == roomId &&
+          incoming().targetId == playerId &&
+          incoming().kickedBy == request.auth.uid &&
+          incoming().createdAtMs is number && (
+            get(/databases/$(database)/documents/rooms/$(roomId)).data.hostId == request.auth.uid ||
+            isOwnerAdmin()
+          );
+        allow delete: if isSignedIn() && isValidId(roomId) && isValidId(playerId) && (
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.hostId == request.auth.uid ||
+          isOwnerAdmin()
+        );
+      }
+    }
+
+    function isValidAnnouncement(data) {
+      return data.id is string &&
+        isValidId(data.id) &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 280 &&
+        data.type in ['announcement', 'coin_rain', 'admin_abuse', 'apocalypse_wave'] &&
+        data.createdAtMs is number &&
+        (!('targetRoomId' in data) || (data.targetRoomId is string && data.targetRoomId.size() <= 128)) &&
+        (!('targetRoomName' in data) || (data.targetRoomName is string && data.targetRoomName.size() <= 64)) &&
+        (!('coinsCount' in data) || (data.coinsCount is number && data.coinsCount > 0 && data.coinsCount <= 500)) &&
+        (!('waveNumber' in data) || (data.waveNumber is number && data.waveNumber >= 1 && data.waveNumber <= 9999)) &&
+        (!('senderName' in data) || (data.senderName is string && data.senderName.size() <= 48));
+    }
+
+    // Creator Announcements and Coin Rain events
+    match /announcements/{announcementId} {
+      allow get, list: if true;
+      allow create: if isOwnerAdmin() && isValidAnnouncement(incoming());
+      allow update, delete: if isOwnerAdmin();
+    }
+
+    function isValidDirectoryEntry(data, uid) {
+      return data.userId == uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 48 &&
+        data.displayNameLower is string &&
+        data.displayNameLower.size() >= 1 &&
+        data.displayNameLower.size() <= 48 &&
+        data.updatedAtMs is number &&
+        data.updatedAtMs >= 0;
+    }
+
+    // Zero-PII Public Player Directory for friend search & coin gifting
+    match /playerDirectory/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if isSignedIn();
+      allow create: if (isSignedIn() && isNotBanned() && request.auth.uid == userId && isValidId(userId) && isValidDirectoryEntry(incoming(), userId)) || isOwnerAdmin();
+      allow update: if (isSignedIn() && isNotBanned() && request.auth.uid == userId && isValidId(userId) && isValidDirectoryEntry(incoming(), userId) && incoming().userId == existing().userId) || isOwnerAdmin();
+      allow delete: if isOwnerAdmin();
+    }
+
+    function isValidCoinGift(data) {
+      return data.id is string &&
+        isValidId(data.id) &&
+        data.senderId is string &&
+        isValidId(data.senderId) &&
+        data.senderId == request.auth.uid &&
+        data.senderName is string &&
+        data.senderName.size() >= 1 &&
+        data.senderName.size() <= 48 &&
+        data.recipientId is string &&
+        isValidId(data.recipientId) &&
+        data.recipientId != request.auth.uid &&
+        data.recipientName is string &&
+        data.recipientName.size() >= 1 &&
+        data.recipientName.size() <= 48 &&
+        (!('recipientNameLower' in data) || (data.recipientNameLower is string && data.recipientNameLower.size() <= 48)) &&
+        data.amount is number &&
+        data.amount >= 1 &&
+        data.amount <= 1000000000 &&
+        data.status in ['pending', 'claimed'] &&
+        (!('message' in data) || (data.message is string && data.message.size() <= 120)) &&
+        data.createdAtMs is number;
+    }
+
+    function isNameTargetedGift(data) {
+      return data.recipientId is string && data.recipientId.matches('^name_.*');
+    }
+
+    function matchesMyDisplayName(data) {
+      return ('recipientNameLower' in data) &&
+        data.recipientNameLower is string &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        ('displayName' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) &&
+        data.recipientNameLower == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName.lower();
+    }
+
+    // Peer-to-peer Coin Gifts between players (supports UID or exact display name delivery)
+    match /coinGifts/{giftId} {
+      allow get: if isSignedIn() && isValidId(giftId) &&
+        (resource.data.recipientId == request.auth.uid ||
+         resource.data.senderId == request.auth.uid ||
+         (isNameTargetedGift(resource.data) && matchesMyDisplayName(resource.data)) ||
+         isOwnerAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.recipientId == request.auth.uid ||
+         resource.data.senderId == request.auth.uid ||
+         (resource.data.status == 'pending' && matchesMyDisplayName(resource.data)) ||
+         isOwnerAdmin());
+      allow create: if isSignedIn() && isNotBanned() && isValidId(giftId) &&
+        incoming().status == 'pending' &&
+        isValidCoinGift(incoming());
+      allow update: if isSignedIn() && isNotBanned() && isValidId(giftId) &&
+        existing().senderId != request.auth.uid &&
+        (existing().recipientId == request.auth.uid ||
+         (isNameTargetedGift(existing()) && matchesMyDisplayName(existing()))) &&
+        existing().status == 'pending' &&
+        incoming().status == 'claimed' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'claimedAtMs']);
+      allow delete: if isOwnerAdmin();
+    }
+
+    // Dummy Practice Collection: public readable practice stats & user writable records
+    match /dummyPractice/{userId} {
+      allow get, list: if true;
+      allow create: if (isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidDummyPractice(incoming(), userId)) || isOwnerAdmin();
+      allow update: if (isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidDummyPractice(incoming(), userId) && incoming().userId == existing().userId) || isOwnerAdmin();
+      allow delete: if isOwnerAdmin();
+    }
+
+    function isValidClan(data) {
+      return data.clanId is string &&
+        isValidId(data.clanId) &&
+        data.name is string &&
+        data.name.size() >= 2 &&
+        data.name.size() <= 32 &&
+        (!('nameLower' in data) || (data.nameLower is string && data.nameLower.size() <= 32)) &&
+        data.tag is string &&
+        data.tag.size() >= 2 &&
+        data.tag.size() <= 6 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 140)) &&
+        data.color is string &&
+        data.color.size() >= 4 &&
+        data.color.size() <= 16 &&
+        data.leaderId is string &&
+        isValidId(data.leaderId) &&
+        data.leaderName is string &&
+        data.leaderName.size() >= 1 &&
+        data.leaderName.size() <= 48 &&
+        data.memberLimit in [8, 15, 28, 35, 48, 55] &&
+        data.memberCount is number &&
+        data.memberCount >= 1 &&
+        data.memberCount <= 55 &&
+        data.totalKills is number &&
+        data.totalKills >= 0 &&
+        (!('totalWins' in data) || (data.totalWins is number && data.totalWins >= 0)) &&
+        (!('totalScore' in data) || (data.totalScore is number && data.totalScore >= 0)) &&
+        data.isOpen is bool &&
+        data.createdAtMs is number &&
+        data.updatedAtMs is number;
+    }
+
+    function isValidClanMember(data, uid) {
+      return data.userId == uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 48 &&
+        data.role in ['leader', 'co_op', 'manager', 'member'] &&
+        data.kills is number && data.kills >= 0 &&
+        data.wins is number && data.wins >= 0 &&
+        data.score is number && data.score >= 0 &&
+        (!('primaryColor' in data) || (data.primaryColor is string && data.primaryColor.size() <= 32)) &&
+        data.joinedAtMs is number;
+    }
+
+    function getClanRole(clanId, uid) {
+      return exists(/databases/$(database)/documents/clans/$(clanId)/members/$(uid))
+        ? get(/databases/$(database)/documents/clans/$(clanId)/members/$(uid)).data.role
+        : '';
+    }
+
+    // Clans Collection: public clan board & kill-ranked leaderboard with subcollection members & kicks
+    match /clans/{clanId} {
+      allow get, list: if true;
+      allow create: if isOwnerAdmin() || (
+        isSignedIn() &&
+        isNotBanned() &&
+        isValidId(clanId) &&
+        incoming().clanId == clanId &&
+        incoming().leaderId == request.auth.uid &&
+        incoming().memberCount == 1 &&
+        isValidClan(incoming())
+      );
+      allow update: if isOwnerAdmin() || (
+        isSignedIn() &&
+        isNotBanned() &&
+        isValidId(clanId) &&
+        isValidClan(incoming()) &&
+        incoming().clanId == existing().clanId &&
+        (
+          existing().leaderId == request.auth.uid ||
+          (
+            getClanRole(clanId, request.auth.uid) == 'co_op' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['color', 'description', 'isOpen', 'memberCount', 'totalKills', 'totalWins', 'totalScore', 'updatedAtMs'])
+          ) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'totalKills', 'totalWins', 'totalScore', 'updatedAtMs'])
+        )
+      );
+      allow delete: if isOwnerAdmin() || (
+        isSignedIn() &&
+        isValidId(clanId) &&
+        existing().leaderId == request.auth.uid &&
+        existing().memberCount <= 1
+      );
+
+      match /members/{memberId} {
+        allow get, list: if true;
+        allow create: if isOwnerAdmin() || (
+          isSignedIn() &&
+          isNotBanned() &&
+          isValidId(clanId) &&
+          isValidId(memberId) &&
+          memberId == request.auth.uid &&
+          exists(/databases/$(database)/documents/clans/$(clanId)) &&
+          !exists(/databases/$(database)/documents/clans/$(clanId)/kicks/$(memberId)) &&
+          isValidClanMember(incoming(), memberId) &&
+          (
+            (incoming().role == 'leader' && get(/databases/$(database)/documents/clans/$(clanId)).data.leaderId == request.auth.uid) ||
+            (incoming().role == 'member' && get(/databases/$(database)/documents/clans/$(clanId)).data.isOpen == true)
+          )
+        );
+        allow update: if isOwnerAdmin() || (
+          isSignedIn() &&
+          isNotBanned() &&
+          isValidId(clanId) &&
+          isValidId(memberId) &&
+          isValidClanMember(incoming(), memberId) &&
+          incoming().userId == existing().userId &&
+          (
+            (memberId == request.auth.uid && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'primaryColor', 'kills', 'wins', 'score'])) ||
+            (getClanRole(clanId, request.auth.uid) == 'leader' && incoming().diff(existing()).affectedKeys().hasOnly(['role'])) ||
+            (getClanRole(clanId, request.auth.uid) == 'co_op' && existing().role in ['manager', 'member'] && incoming().role in ['manager', 'member'] && incoming().diff(existing()).affectedKeys().hasOnly(['role']))
+          )
+        );
+        allow delete: if isOwnerAdmin() || (
+          isSignedIn() &&
+          isValidId(clanId) &&
+          isValidId(memberId) &&
+          (
+            memberId == request.auth.uid ||
+            getClanRole(clanId, request.auth.uid) == 'leader' ||
+            (getClanRole(clanId, request.auth.uid) == 'co_op' && existing().role in ['manager', 'member']) ||
+            (getClanRole(clanId, request.auth.uid) == 'manager' && existing().role == 'member')
+          )
+        );
+      }
+
+      match /kicks/{memberId} {
+        allow get: if isSignedIn() && isValidId(clanId) && isValidId(memberId) && (
+          memberId == request.auth.uid ||
+          getClanRole(clanId, request.auth.uid) in ['leader', 'co_op', 'manager'] ||
+          isOwnerAdmin()
+        );
+        allow list: if false;
+        allow create: if isSignedIn() && isValidId(clanId) && isValidId(memberId) &&
+          incoming().userId == memberId &&
+          incoming().kickedBy == request.auth.uid &&
+          incoming().createdAtMs is number && (
+            getClanRole(clanId, request.auth.uid) in ['leader', 'co_op', 'manager'] ||
+            isOwnerAdmin()
+          );
+        allow delete: if isSignedIn() && isValidId(clanId) && isValidId(memberId) && (
+          getClanRole(clanId, request.auth.uid) in ['leader', 'co_op'] ||
+          isOwnerAdmin()
+        );
+      }
+    }
+
+    // Atomic Clan Name Reservation Locks (prevents duplicate clan names case-insensitively)
+    match /clanNames/{nameSlug} {
+      allow get: if isValidId(nameSlug);
+      allow list: if false;
+      allow create: if isSignedIn() && isNotBanned() && isValidId(nameSlug) &&
+        incoming().slug == nameSlug &&
+        incoming().clanId is string && isValidId(incoming().clanId) &&
+        incoming().nameLower is string && incoming().nameLower.size() >= 2 && incoming().nameLower.size() <= 32 &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAtMs is number;
+      allow update: if false;
+      allow delete: if isOwnerAdmin() || (
+        isSignedIn() &&
+        isValidId(nameSlug) &&
+        (
+          existing().createdBy == request.auth.uid ||
+          !exists(/databases/$(database)/documents/clans/$(existing().clanId))
+        )
+      );
+    }
+
+    function isValidFriendRequest(data) {
+      return data.id is string &&
+        data.id.size() > 0 &&
+        data.id.size() <= 260 &&
+        data.senderId is string && isValidId(data.senderId) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 48 &&
+        (!('senderClanTag' in data) || (data.senderClanTag is string && data.senderClanTag.size() <= 6)) &&
+        (!('senderClanColor' in data) || (data.senderClanColor is string && data.senderClanColor.size() <= 16)) &&
+        data.recipientId is string && isValidId(data.recipientId) &&
+        data.senderId != data.recipientId &&
+        data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 48 &&
+        data.status in ['pending', 'accepted', 'declined'] &&
+        data.createdAtMs is number &&
+        (!('updatedAtMs' in data) || data.updatedAtMs is number);
+    }
+
+    // Friends & Friend Requests (visible only to sender, recipient, or owner)
+    match /friendRequests/{requestId} {
+      allow get: if isSignedIn() && (
+        resource.data.senderId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid ||
+        isOwnerAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.senderId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid ||
+        isOwnerAdmin()
+      );
+      allow create: if isSignedIn() && isNotBanned() &&
+        incoming().id == requestId &&
+        incoming().senderId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        isValidFriendRequest(incoming());
+      allow update: if isSignedIn() && isNotBanned() &&
+        existing().recipientId == request.auth.uid &&
+        existing().status == 'pending' &&
+        incoming().status in ['accepted', 'declined'] &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAtMs']);
+      allow delete: if isSignedIn() && (
+        existing().senderId == request.auth.uid ||
+        existing().recipientId == request.auth.uid ||
+        isOwnerAdmin()
+      );
+    }
+
+    function isValidGameInvite(data) {
+      return data.id is string && isValidId(data.id) &&
+        data.senderId is string && isValidId(data.senderId) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 48 &&
+        (!('senderClanTag' in data) || (data.senderClanTag is string && data.senderClanTag.size() <= 6)) &&
+        (!('senderClanColor' in data) || (data.senderClanColor is string && data.senderClanColor.size() <= 16)) &&
+        data.recipientId is string && isValidId(data.recipientId) &&
+        data.senderId != data.recipientId &&
+        data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 48 &&
+        data.roomId is string && isValidId(data.roomId) &&
+        data.roomName is string && data.roomName.size() >= 1 && data.roomName.size() <= 64 &&
+        data.gameMode in ['FFA', 'TEAM_FIGHT', 'ZOMBIE_HORDE', 'SANDBOX', 'BATTLE_ROYALE', 'BUILD_BASE', 'RACING', 'CAR_FIGHT', 'ZOMBIE_APOCALYPSE'] &&
+        (!('arenaMap' in data) || (data.arenaMap is string && data.arenaMap.size() <= 48)) &&
+        (!('roomPin' in data) || (data.roomPin is string && data.roomPin.size() <= 12)) &&
+        data.status in ['pending', 'accepted', 'declined'] &&
+        data.createdAtMs is number;
+    }
+
+    // Real-time Match Invites between players
+    match /gameInvites/{inviteId} {
+      allow get: if isSignedIn() && isValidId(inviteId) && (
+        resource.data.senderId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid ||
+        isOwnerAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.senderId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid ||
+        isOwnerAdmin()
+      );
+      allow create: if isSignedIn() && isNotBanned() && isValidId(inviteId) &&
+        incoming().id == inviteId &&
+        incoming().senderId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        isValidGameInvite(incoming());
+      allow update: if isSignedIn() && isNotBanned() && isValidId(inviteId) &&
+        existing().recipientId == request.auth.uid &&
+        existing().status == 'pending' &&
+        incoming().status in ['accepted', 'declined'] &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isSignedIn() && (
+        existing().senderId == request.auth.uid ||
+        existing().recipientId == request.auth.uid ||
+        isOwnerAdmin()
+      );
+    }
+  }
+}

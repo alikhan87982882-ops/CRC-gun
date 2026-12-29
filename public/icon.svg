@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#020617" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="50%" stop-color="#eab308" />
+      <stop offset="100%" stop-color="#ca8a04" />
+    </linearGradient>
+    <linearGradient id="combGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#b91c1c" />
+    </linearGradient>
+    <linearGradient id="beakGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#ea580c" />
+    </linearGradient>
+    <linearGradient id="shadesGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <!-- Background Canvas -->
+  <rect width="512" height="512" rx="110" fill="url(#bgGrad)" />
+  <rect width="496" height="496" x="8" y="8" rx="102" fill="none" stroke="url(#goldGrad)" stroke-width="8" opacity="0.85"/>
+
+  <!-- Crossed Combat Weapons Behind Chicken -->
+  <g filter="url(#shadow)" stroke="#475569" stroke-width="12" stroke-linecap="round">
+    <!-- Weapon 1 (Left to Right) -->
+    <line x1="90" y1="90" x2="422" y2="422" stroke="#334155" stroke-width="20"/>
+    <rect x="75" y="75" width="40" height="24" rx="4" fill="#94a3b8" transform="rotate(45 95 87)"/>
+    <!-- Weapon 2 (Right to Left) -->
+    <line x1="422" y1="90" x2="90" y2="422" stroke="#334155" stroke-width="20"/>
+    <rect x="397" y="75" width="40" height="24" rx="4" fill="#94a3b8" transform="rotate(-45 417 87)"/>
+  </g>
+
+  <!-- Rooster Body & Head Base -->
+  <g filter="url(#shadow)">
+    <!-- Red Crown/Comb -->
+    <path d="M 195 160 C 190 90, 230 80, 240 140 C 255 70, 295 70, 305 140 C 320 90, 355 100, 345 165 Z" fill="url(#combGrad)" stroke="#7f1d1d" stroke-width="4"/>
+    
+    <!-- White Feathered Rooster Head -->
+    <circle cx="256" cy="245" r="115" fill="#f8fafc" stroke="#cbd5e1" stroke-width="6"/>
+
+    <!-- Red Wattle below beak -->
+    <path d="M 235 320 C 235 365, 275 365, 275 320 Z" fill="url(#combGrad)" stroke="#7f1d1d" stroke-width="4"/>
+
+    <!-- Sharp Orange Beak -->
+    <polygon points="256,260 330,300 256,318" fill="url(#beakGrad)" stroke="#9a3412" stroke-width="3"/>
+
+    <!-- Tactical Combat Sunglasses (Chicken Gun Style) -->
+    <!-- Left Lens -->
+    <path d="M 175 220 C 175 205, 240 205, 245 220 L 245 255 C 240 270, 175 270, 175 255 Z" fill="url(#shadesGrad)" stroke="#020617" stroke-width="6"/>
+    <!-- Right Lens -->
+    <path d="M 265 220 C 265 205, 330 205, 335 220 L 335 255 C 330 270, 265 270, 265 255 Z" fill="url(#shadesGrad)" stroke="#020617" stroke-width="6"/>
+    <!-- Sunglasses Bridge -->
+    <rect x="240" y="222" width="30" height="8" rx="2" fill="#0f172a"/>
+    <!-- Sunglasses Cool Blue Glare Reflection -->
+    <line x1="185" y1="225" x2="225" y2="255" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+    <line x1="275" y1="225" x2="315" y2="255" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+    
+    <!-- Military Helmet Strap / Headband -->
+    <path d="M 150 200 Q 256 185 362 200" fill="none" stroke="url(#goldGrad)" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <!-- Banner / Logo Title at Bottom -->
+  <g filter="url(#shadow)">
+    <rect x="76" y="390" width="360" height="80" rx="22" fill="#0f172a" stroke="url(#goldGrad)" stroke-width="5"/>
+    <text x="256" y="445" font-family="'Impact', 'Arial Black', sans-serif" font-size="44" font-weight="900" fill="#facc15" text-anchor="middle" letter-spacing="3">
+      CRC GUN
+    </text>
+  </g>
+</svg>

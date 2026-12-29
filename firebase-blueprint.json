@@ -1,0 +1,573 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with customizable identity, currency, inventory, and combat statistics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "User UID from Firebase Auth"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name in matches and leaderboards",
+          "maxLength": 48
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Avatar photo URL"
+        },
+        "coins": {
+          "type": "number",
+          "description": "Game currency used to purchase guns and clothes"
+        },
+        "equippedGun": {
+          "type": "string",
+          "description": "Currently equipped gun ID"
+        },
+        "unlockedGuns": {
+          "type": "array",
+          "description": "List of unlocked gun IDs"
+        },
+        "outfit": {
+          "type": "object",
+          "description": "Player visual customization (clothes, skin, hat)"
+        },
+        "unlockedOutfits": {
+          "type": "array",
+          "description": "List of unlocked outfit IDs"
+        },
+        "baseInventory": {
+          "type": "object",
+          "description": "Counts of owned Build a Base defense blocks and turrets"
+        },
+        "savedBaseLayout": {
+          "type": "array",
+          "description": "Saved grid coordinates and structure types for cross-server Build a Base persistence"
+        },
+        "dailyRewards": {
+          "type": "object",
+          "description": "Daily login streak state and daily mini quest progress/claims"
+        },
+        "totalKills": {
+          "type": "number",
+          "description": "Lifetime kills"
+        },
+        "totalDeaths": {
+          "type": "number",
+          "description": "Lifetime deaths"
+        },
+        "totalWins": {
+          "type": "number",
+          "description": "Lifetime wins"
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Total accumulated combat score"
+        },
+        "clanId": {
+          "type": "string",
+          "description": "Current clan ID if the player belongs to a clan",
+          "maxLength": 128
+        },
+        "clanName": {
+          "type": "string",
+          "description": "Current clan name",
+          "maxLength": 32
+        },
+        "clanTag": {
+          "type": "string",
+          "description": "Current clan tag",
+          "maxLength": 6
+        },
+        "clanColor": {
+          "type": "string",
+          "description": "Current clan hex color",
+          "maxLength": 16
+        },
+        "clanRole": {
+          "type": "string",
+          "enum": ["leader", "co_op", "manager", "member"],
+          "description": "Player role in their clan"
+        },
+        "email": {
+          "type": "string",
+          "description": "User Google email address (visible only to self and verified app owner)",
+          "maxLength": 128
+        },
+        "isBanned": {
+          "type": "boolean",
+          "description": "Whether the player is banned by the app owner"
+        },
+        "banReason": {
+          "type": "string",
+          "description": "Reason for ban",
+          "maxLength": 200
+        },
+        "bannedAt": {
+          "type": "string",
+          "description": "Timestamp when player was banned"
+        },
+        "isOnline": {
+          "type": "boolean",
+          "description": "Whether the player is currently active"
+        },
+        "currentMode": {
+          "type": "string",
+          "description": "Current game mode or Lobby",
+          "maxLength": 32
+        },
+        "currentRoomId": {
+          "type": "string",
+          "description": "Current multiplayer room ID if in a server",
+          "maxLength": 128
+        },
+        "currentRoomName": {
+          "type": "string",
+          "description": "Current multiplayer room name if in a server",
+          "maxLength": 64
+        },
+        "lastSeenMs": {
+          "type": "number",
+          "description": "Last presence heartbeat timestamp in epoch ms"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp"
+        }
+      },
+      "required": ["userId", "displayName", "coins", "equippedGun"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public high score and kill records for global ranking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "User UID who owns this entry"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name",
+          "maxLength": 32
+        },
+        "score": {
+          "type": "number",
+          "description": "Top or cumulative score"
+        },
+        "kills": {
+          "type": "number",
+          "description": "Total kills count"
+        },
+        "wins": {
+          "type": "number",
+          "description": "Matches won"
+        },
+        "favoriteGun": {
+          "type": "string",
+          "description": "Player's favorite weapon"
+        },
+        "primaryColor": {
+          "type": "string",
+          "description": "Player's outfit color"
+        },
+        "clanId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "clanName": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "clanTag": {
+          "type": "string",
+          "maxLength": 6
+        },
+        "clanColor": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp"
+        }
+      },
+      "required": ["userId", "displayName", "score", "kills"]
+    },
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Lobby / Match room for multiplayer arena shooter.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "description": "Unique room ID"
+        },
+        "hostId": {
+          "type": "string",
+          "description": "Host user UID"
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Host player display name",
+          "maxLength": 32
+        },
+        "roomName": {
+          "type": "string",
+          "description": "Name of the combat arena room",
+          "maxLength": 48
+        },
+        "roomNameLower": {
+          "type": "string",
+          "description": "Lowercase room name for fast server search",
+          "maxLength": 48
+        },
+        "gameMode": {
+          "type": "string",
+          "description": "Game mode for the server",
+          "enum": ["FFA", "TEAM_FIGHT", "ZOMBIE_HORDE", "SANDBOX", "BATTLE_ROYALE", "BUILD_BASE", "RACING", "CAR_FIGHT", "ZOMBIE_APOCALYPSE"]
+        },
+        "teamSize": {
+          "type": "number",
+          "description": "Team size for Team Fight (1 for 1v1 up to 5 for 5v5)"
+        },
+        "arenaMap": {
+          "type": "string",
+          "description": "Arena map name"
+        },
+        "status": {
+          "type": "string",
+          "description": "Room status: waiting, in_game, finished",
+          "enum": ["waiting", "in_game", "finished"]
+        },
+        "maxPlayers": {
+          "type": "number",
+          "description": "Maximum players in arena"
+        },
+        "playerCount": {
+          "type": "number",
+          "description": "Current number of players"
+        },
+        "isRandomPool": {
+          "type": "boolean",
+          "description": "Whether server was auto-created for quick random matchmaking"
+        },
+        "isPrivate": {
+          "type": "boolean",
+          "description": "Whether server requires a PIN to join"
+        },
+        "roomPin": {
+          "type": "string",
+          "description": "Optional lobby join PIN for private rooms",
+          "maxLength": 12
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Update timestamp"
+        }
+      },
+      "required": ["roomId", "hostId", "roomName", "status"]
+    },
+    "RoomPlayer": {
+      "title": "RoomPlayer",
+      "description": "Live human player state inside a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Player UID" },
+        "displayName": { "type": "string", "description": "Player name", "maxLength": 48 },
+        "x": { "type": "number", "description": "Arena X position" },
+        "y": { "type": "number", "description": "Arena Y position" },
+        "angle": { "type": "number", "description": "Aim angle in radians" },
+        "health": { "type": "number", "description": "Current health" },
+        "maxHealth": { "type": "number", "description": "Max health" },
+        "shield": { "type": "number", "description": "Current shield" },
+        "maxShield": { "type": "number", "description": "Max shield" },
+        "isAlive": { "type": "boolean", "description": "Alive status" },
+        "team": { "type": "string", "enum": ["red", "blue", "none"] },
+        "equippedGunId": { "type": "string", "maxLength": 48 },
+        "clanTag": { "type": "string", "maxLength": 6 },
+        "clanColor": { "type": "string", "maxLength": 16 },
+        "outfit": { "type": "object", "description": "Player visual customization" },
+        "kills": { "type": "number" },
+        "deaths": { "type": "number" },
+        "score": { "type": "number" },
+        "lastShot": { "type": "object", "description": "Latest shot event" },
+        "lastActiveMs": { "type": "number", "description": "Last heartbeat epoch ms" },
+        "updatedAt": { "type": "string", "description": "Firestore server timestamp of last state write" }
+      },
+      "required": ["userId", "displayName", "x", "y", "health", "isAlive", "lastActiveMs"]
+    },
+    "RoomHit": {
+      "title": "RoomHit",
+      "description": "Transient PvP damage event sent from attacker to target inside a room.",
+      "type": "object",
+      "properties": {
+        "hitId": { "type": "string", "maxLength": 64 },
+        "attackerId": { "type": "string", "maxLength": 128 },
+        "attackerName": { "type": "string", "maxLength": 48 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "damage": { "type": "number" },
+        "knockbackX": { "type": "number" },
+        "knockbackY": { "type": "number" },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["hitId", "attackerId", "attackerName", "targetId", "damage", "createdAtMs"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Real-time chat message inside a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "maxLength": 64 },
+        "roomId": { "type": "string", "maxLength": 128 },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 48 },
+        "text": { "type": "string", "maxLength": 160 },
+        "isServerOwner": { "type": "boolean" },
+        "isAppOwner": { "type": "boolean" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["messageId", "roomId", "senderId", "senderName", "text", "timestamp"]
+    },
+    "RoomKick": {
+      "title": "RoomKick",
+      "description": "Record of a player kicked from a room by the host or app owner.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "maxLength": 128 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "kickedBy": { "type": "string", "maxLength": 128 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["roomId", "targetId", "kickedBy", "createdAtMs"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Global or room-targeted creator broadcasts and coin rain events.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "text": { "type": "string", "maxLength": 280 },
+        "type": { "type": "string", "enum": ["announcement", "coin_rain", "admin_abuse", "apocalypse_wave"] },
+        "targetRoomId": { "type": "string", "maxLength": 128 },
+        "targetRoomName": { "type": "string", "maxLength": 64 },
+        "coinsCount": { "type": "number" },
+        "waveNumber": { "type": "number" },
+        "senderName": { "type": "string", "maxLength": 48 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "text", "type", "createdAtMs"]
+    },
+    "CoinGift": {
+      "title": "CoinGift",
+      "description": "Peer-to-peer coin transfer transaction between players.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 48 },
+        "recipientId": { "type": "string", "maxLength": 128 },
+        "recipientName": { "type": "string", "maxLength": 48 },
+        "recipientNameLower": { "type": "string", "maxLength": 48 },
+        "amount": { "type": "number", "minimum": 1, "maximum": 1000000000 },
+        "message": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "claimed"] },
+        "createdAtMs": { "type": "number" },
+        "claimedAtMs": { "type": "number" }
+      },
+      "required": ["id", "senderId", "senderName", "recipientId", "recipientName", "amount", "status", "createdAtMs"]
+    },
+    "PlayerDirectoryEntry": {
+      "title": "PlayerDirectoryEntry",
+      "description": "Public zero-PII player lookup directory entry for gifting coins by display name.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 48 },
+        "displayNameLower": { "type": "string", "maxLength": 48 },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["userId", "displayName", "displayNameLower", "updatedAtMs"]
+    },
+    "Clan": {
+      "title": "Clan",
+      "description": "Player-created clan with color, member limit (8, 15, 28, 35, 48, 55), and aggregated combat stats for the Clan Leaderboard.",
+      "type": "object",
+      "properties": {
+        "clanId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 32 },
+        "nameLower": { "type": "string", "maxLength": 32 },
+        "tag": { "type": "string", "maxLength": 6 },
+        "description": { "type": "string", "maxLength": 140 },
+        "color": { "type": "string", "maxLength": 16 },
+        "leaderId": { "type": "string", "maxLength": 128 },
+        "leaderName": { "type": "string", "maxLength": 48 },
+        "memberLimit": { "type": "number", "enum": [8, 15, 28, 35, 48, 55] },
+        "memberCount": { "type": "number", "minimum": 1, "maximum": 55 },
+        "totalKills": { "type": "number", "minimum": 0 },
+        "totalWins": { "type": "number", "minimum": 0 },
+        "totalScore": { "type": "number", "minimum": 0 },
+        "isOpen": { "type": "boolean" },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["clanId", "name", "tag", "color", "leaderId", "leaderName", "memberLimit", "memberCount", "totalKills", "isOpen"]
+    },
+    "ClanMember": {
+      "title": "ClanMember",
+      "description": "Member record stored under /clans/{clanId}/members/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 48 },
+        "role": { "type": "string", "enum": ["leader", "co_op", "manager", "member"] },
+        "kills": { "type": "number", "minimum": 0 },
+        "wins": { "type": "number", "minimum": 0 },
+        "score": { "type": "number", "minimum": 0 },
+        "primaryColor": { "type": "string", "maxLength": 32 },
+        "joinedAtMs": { "type": "number" }
+      },
+      "required": ["userId", "displayName", "role", "kills", "wins", "score", "joinedAtMs"]
+    },
+    "ClanKick": {
+      "title": "ClanKick",
+      "description": "Kick record preventing kicked players from rejoining a clan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "kickedBy": { "type": "string", "maxLength": 128 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["userId", "kickedBy", "createdAtMs"]
+    },
+    "ClanNameLock": {
+      "title": "ClanNameLock",
+      "description": "Unique name reservation lock preventing duplicate clan names.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 64 },
+        "clanId": { "type": "string", "maxLength": 128 },
+        "nameLower": { "type": "string", "maxLength": 32 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["slug", "clanId", "nameLower", "createdBy", "createdAtMs"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Friend request or accepted friendship between two players.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 260 },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 48 },
+        "senderClanTag": { "type": "string", "maxLength": 6 },
+        "senderClanColor": { "type": "string", "maxLength": 16 },
+        "recipientId": { "type": "string", "maxLength": 128 },
+        "recipientName": { "type": "string", "maxLength": 48 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["id", "senderId", "senderName", "recipientId", "recipientName", "status", "createdAtMs"]
+    },
+    "GameInvite": {
+      "title": "GameInvite",
+      "description": "Real-time room/match invitation sent between players.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 48 },
+        "senderClanTag": { "type": "string", "maxLength": 6 },
+        "senderClanColor": { "type": "string", "maxLength": 16 },
+        "recipientId": { "type": "string", "maxLength": 128 },
+        "recipientName": { "type": "string", "maxLength": 48 },
+        "roomId": { "type": "string", "maxLength": 128 },
+        "roomName": { "type": "string", "maxLength": 64 },
+        "gameMode": { "type": "string", "enum": ["FFA", "TEAM_FIGHT", "ZOMBIE_HORDE", "SANDBOX", "BATTLE_ROYALE", "BUILD_BASE", "RACING", "CAR_FIGHT", "ZOMBIE_APOCALYPSE"] },
+        "arenaMap": { "type": "string", "maxLength": 48 },
+        "roomPin": { "type": "string", "maxLength": 12 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "senderId", "senderName", "recipientId", "recipientName", "roomId", "roomName", "gameMode", "status", "createdAtMs"]
+    }
+  },
+  "firestore": {
+    "/friendRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend requests and accepted friendships between players."
+    },
+    "/gameInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/GameInvite" },
+      "description": "Real-time match invites sent from one player to another."
+    },
+    "/clanNames/{nameSlug}": {
+      "schema": { "$ref": "#/entities/ClanNameLock" },
+      "description": "Unique case-insensitive clan name lock collection."
+    },
+    "/clans/{clanId}": {
+      "schema": { "$ref": "#/entities/Clan" },
+      "description": "Public clan board and kill-ranked clan leaderboard."
+    },
+    "/clans/{clanId}/members/{userId}": {
+      "schema": { "$ref": "#/entities/ClanMember" },
+      "description": "Clan member roster and role hierarchy (leader, co_op, manager, member)."
+    },
+    "/clans/{clanId}/kicks/{userId}": {
+      "schema": { "$ref": "#/entities/ClanKick" },
+      "description": "Kick records preventing kicked players from rejoining a clan."
+    },
+    "/playerDirectory/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerDirectoryEntry" },
+      "description": "Public zero-PII player names so friends can find each other and gift coins."
+    },
+    "/coinGifts/{giftId}": {
+      "schema": { "$ref": "#/entities/CoinGift" },
+      "description": "Gifts sent between players with claimable coins."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Creator announcements and coin rain triggers delivered in real time across servers."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private and customizable player user profile."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public leaderboard document for fast ranking."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MultiplayerRoom" },
+      "description": "Multiplayer arena lobby and room details."
+    },
+    "/rooms/{roomId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Live human player presence and state inside a room."
+    },
+    "/rooms/{roomId}/hits/{hitId}": {
+      "schema": { "$ref": "#/entities/RoomHit" },
+      "description": "Real-time PvP damage events delivered to target players."
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Real-time chat messages posted inside a room."
+    },
+    "/rooms/{roomId}/kicks/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomKick" },
+      "description": "Host kick records preventing kicked players from rejoining a room."
+    }
+  }
+}

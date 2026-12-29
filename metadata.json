@@ -1,0 +1,6 @@
+{
+  "name": "CRC Gun",
+  "description": "Fast-paced multiplayer top-down shooter with real-time combat, customizable character outfits, weapon armory, and global Google leaderboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
